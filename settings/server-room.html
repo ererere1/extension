@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Server Room Profile · Forms Automation</title>
+  <link rel="stylesheet" href="profile.css">
+</head>
+<body>
+  <header>
+    <div class="brand-mark">SR</div>
+    <div>
+      <h1>Server Room 2026</h1>
+      <p>Identitas cabang · disimpan lokal di Chrome</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <h2>Profil Server Room</h2>
+          <p>Data ini dipakai pada halaman identitas. Pilihan Ya sederhana otomatis; pertanyaan kompleks dan Submit tetap manual.</p>
+        </div>
+        <span id="profileStatus" class="status status-empty">Belum disimpan</span>
+      </div>
+
+      <form id="profileForm" novalidate>
+        <div class="grid">
+          <label class="field">
+            <span>Area <b>*</b></span>
+            <select name="area" disabled>
+              <option value="">Pilih Area</option>
+              <option value="DKI 1">DKI 1</option>
+              <option value="DKI 2">DKI 2</option>
+              <option value="JABAR">JABAR</option>
+              <option value="JATENG">JATENG</option>
+              <option value="JATIM">JATIM</option>
+              <option value="IBT">IBT</option>
+              <option value="SUMATERA">SUMATERA</option>
+            </select>
+            <small class="error" data-error="area"></small>
+          </label>
+          <label class="field">
+            <span>Nama Cabang <b>*</b></span>
+            <input name="branchName" type="text" maxlength="200" placeholder="Contoh: dso-majapahit" autocomplete="off" disabled>
+            <small class="error" data-error="branchName"></small>
+          </label>
+          <label class="field">
+            <span>Kode Cabang <b>*</b></span>
+            <input name="branchCode" type="text" maxlength="200" placeholder="Contoh: d350" autocomplete="off" disabled>
+            <small class="error" data-error="branchCode"></small>
+          </label>
+          <label class="field">
+            <span>Cabang Tier <b>*</b></span>
+            <select name="tier" disabled>
+              <option value="">Pilih Tier</option>
+              <option value="Tier 1">Tier 1</option>
+              <option value="Tier 2">Tier 2</option>
+              <option value="Tier 3">Tier 3</option>
+            </select>
+            <small class="error" data-error="tier"></small>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button id="save" class="button primary" type="submit">Simpan Profil</button>
+          <button id="edit" class="button" type="button">Edit</button>
+          <button id="load" class="button" type="button">Muat Ulang</button>
+          <a class="button" href="profile.html">Profil UPS</a>
+        </div>
+        <p class="note">Nilai contoh hanya placeholder. Jangan isi dengan data contoh saat penggunaan aktual. Tidak ada data yang dikirim ke server eksternal.</p>
+      </form>
+    </section>
+  </main>
+
+  <script src="../utils/logger.js"></script>
+  <script src="../utils/storage.js"></script>
+  <script src="../utils/validators.js"></script>
+  <script src="../utils/forms.js"></script>
+  <script src="server-room.js"></script>
+</body>
+</html>

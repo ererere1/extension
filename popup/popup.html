@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forms Automation</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <div class="brand-mark">FA</div>
+      <div>
+        <h1>Forms Automation</h1>
+        <p>UPS · Server Room 2026 · Local only</p>
+      </div>
+    </div>
+    <button id="openForm" class="icon-button" type="button" title="Buka formulir">Buka Form</button>
+  </header>
+
+  <main>
+    <section class="card form-card">
+      <span class="field-label" id="formPickerLabel">Formulir aktif</span>
+      <div class="form-picker" id="formPicker">
+        <button id="formTrigger" class="form-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="formPickerLabel formLabel">
+          <span id="formLabel">UPS Automation</span>
+          <span class="form-chevron" aria-hidden="true"></span>
+        </button>
+        <div id="formOptions" class="form-options" role="listbox" aria-labelledby="formPickerLabel" hidden>
+          <button class="form-option" type="button" role="option" data-value="ups" aria-selected="true"><span>UPS Automation</span></button>
+          <button class="form-option" type="button" role="option" data-value="serverroom" aria-selected="false"><span>Server Room 2026</span></button>
+        </div>
+      </div>
+      <p class="form-url" id="formUrl"></p>
+    </section>
+
+    <section class="card status-card">
+      <div class="row between">
+        <span class="label">Status koneksi</span>
+        <span id="connection" class="pill pill-muted">Memeriksa…</span>
+      </div>
+      <div class="row between">
+        <span class="label">Status automation</span>
+        <strong id="automationState" class="state-value">IDLE</strong>
+      </div>
+      <div class="row between">
+        <span class="label">Halaman aktif</span>
+        <span id="activePage">-</span>
+      </div>
+      <div class="progress" id="progress" aria-hidden="true">
+        <div class="progress-step" data-step="1"><span>1</span><small>Identitas</small></div>
+        <div class="progress-step" data-step="2"><span>2</span><small>Pengecekan</small></div>
+        <div class="progress-step" data-step="3"><span>3</span><small>Bukti</small></div>
+      </div>
+      <div class="counters">
+        <div><span class="counter-value" id="recognizedCount">0</span><span class="counter-label" id="recognizedLabel">Otomatis</span></div>
+        <div><span class="counter-value warn" id="unrecognizedCount">0</span><span class="counter-label" id="unrecognizedLabel">Manual</span></div>
+      </div>
+      <p id="detail" class="detail">Siap digunakan.</p>
+    </section>
+
+    <section class="card" id="manualNotice" hidden>
+      <div class="notice-icon">!</div>
+      <div>
+        <h2 id="manualTitle">MANUAL REVIEW</h2>
+        <p id="manualText"></p>
+        <ul id="manualList"></ul>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2 id="profileTitle">Branch Profile</h2>
+        <button id="editProfile" class="link-button" type="button">Edit</button>
+      </div>
+      <div id="profileSummary" class="profile-summary">Profil belum disimpan.</div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>Controls</h2>
+        <label class="toggle" title="Dry-run hanya mengenali dan memvalidasi, tanpa mengubah form atau menekan Next">
+          <input id="dryRun" type="checkbox" checked>
+          <span>Dry-Run</span>
+        </label>
+      </div>
+      <div class="button-grid">
+        <button id="start" class="button primary" type="button">Start Automation</button>
+        <button id="continue" class="button accent" type="button">Lanjutkan</button>
+        <button id="pause" class="button" type="button">Pause</button>
+        <button id="resume" class="button" type="button">Resume</button>
+        <button id="stop" class="button danger" type="button">Stop</button>
+        <button id="scan" class="button ghost" type="button">Scan &amp; Report</button>
+      </div>
+      <p class="hint" id="hint"></p>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>Activity Log</h2>
+        <button id="clearLog" class="link-button" type="button">Bersihkan</button>
+      </div>
+      <div id="scanReport" class="scan-report" hidden></div>
+      <ul id="logList" class="log-list"><li class="log-empty">Belum ada aktivitas.</li></ul>
+    </section>
+  </main>
+
+  <script src="../utils/logger.js"></script>
+  <script src="../utils/storage.js"></script>
+  <script src="../utils/validators.js"></script>
+  <script src="../utils/forms.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

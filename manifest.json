@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "Forms Automation (UPS + Server Room)",
+  "version": "1.1.0",
+  "description": "Local-only assistant for two Microsoft Forms: UPS checks and Server Room 2026. URL-based routing keeps each form isolated. Upload, manual checks and submit stay manual.",
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://forms.cloud.microsoft/*"
+  ],
+  "background": {
+    "service_worker": "background/service-worker.js"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "UPS Automation"
+  },
+  "options_ui": {
+    "page": "settings/profile.html",
+    "open_in_tab": true
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://forms.cloud.microsoft/*"
+      ],
+      "js": [
+        "utils/logger.js",
+        "utils/storage.js",
+        "utils/validators.js",
+        "utils/forms.js",
+        "content/detector.js",
+        "content/recognizer.js",
+        "content/date-picker.js",
+        "content/profile-filler.js",
+        "content/checklist-engine.js",
+        "content/date-guard.js",
+        "content/navigation.js",
+        "content/serverroom/detector.js",
+        "content/serverroom/question-scanner.js",
+        "content/serverroom/profile-filler.js",
+        "content/serverroom/controller.js",
+        "content/page-controller.js",
+        "content/index.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ]
+}

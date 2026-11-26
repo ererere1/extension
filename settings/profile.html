@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Branch Profile · UPS Automation</title>
+  <link rel="stylesheet" href="profile.css">
+</head>
+<body>
+  <header>
+    <div class="brand-mark">UPS</div>
+    <div>
+      <h1>Branch Profile</h1>
+      <p>Data tetap cabang · disimpan lokal di Chrome</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <h2>Profil Cabang</h2>
+          <p>Data ini dipakai ulang setiap pengisian Page 1 & 2. Upload bukti dan Submit tetap manual.</p>
+        </div>
+        <span id="profileStatus" class="status status-empty">Belum disimpan</span>
+      </div>
+
+      <form id="profileForm" novalidate>
+        <div class="grid">
+          <label class="field">
+            <span>Tag ID / Serial Number UPS <b>*</b></span>
+            <input name="tagId" type="text" maxlength="200" placeholder="Contoh: IT000123123/S31214LNUM13312" autocomplete="off" disabled>
+            <small class="error" data-error="tagId"></small>
+          </label>
+          <label class="field">
+            <span>Nama Cabang <b>*</b></span>
+            <input name="branchName" type="text" maxlength="200" placeholder="Contoh: DSO-Majapahit" autocomplete="off" disabled>
+            <small class="error" data-error="branchName"></small>
+          </label>
+          <label class="field">
+            <span>Kode Cabang <b>*</b></span>
+            <input name="branchCode" type="text" maxlength="200" placeholder="Contoh: D350" autocomplete="off" disabled>
+            <small class="error" data-error="branchCode"></small>
+          </label>
+          <label class="field">
+            <span>Cabang Tier <b>*</b></span>
+            <input name="tier" type="text" maxlength="200" placeholder="Contoh: Tier 1" autocomplete="off" disabled>
+            <small class="error" data-error="tier"></small>
+          </label>
+          <label class="field">
+            <span>Lokasi UPS <b>*</b></span>
+            <input name="location" type="text" maxlength="200" placeholder="Contoh: Ruang Server" autocomplete="off" disabled>
+            <small class="error" data-error="location"></small>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button id="save" class="button primary" type="submit">Simpan Profil</button>
+          <button id="edit" class="button" type="button">Edit</button>
+          <button id="load" class="button" type="button">Muat Ulang</button>
+          <a class="button" href="server-room.html">Profil Server Room</a>
+        </div>
+        <p class="note">Nilai contoh hanya placeholder dan bukan data aktual. Tidak ada data yang dikirim ke server eksternal.</p>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <h2>Data Pengecekan (Page 2)</h2>
+          <p>Diisi otomatis saat automation. Pilihan checklist diset Normal kecuali diubah di sini.</p>
+        </div>
+      </div>
+
+      <div class="check-fields">
+        <div class="grid">
+          <label class="field">
+            <span>Terakhir Pengecekan UPS <b>*</b></span>
+            <input name="lastCheckDate" type="text" maxlength="200" placeholder="Contoh: 11/23/2026 (M/d/yyyy)" autocomplete="off" disabled>
+            <small class="error" data-error="lastCheckDate"></small>
+          </label>
+          <label class="field">
+            <span>Suhu Ruangan Server <b>*</b></span>
+            <input name="temperature" type="text" maxlength="200" placeholder="Contoh: 24" autocomplete="off" disabled>
+            <small class="error" data-error="temperature"></small>
+          </label>
+          <label class="field">
+            <span>Hasil Healthy Check</span>
+            <select name="healthyCheck" disabled>
+              <option value="Normal" selected>Normal</option>
+              <option value="Tidak Normal">Tidak Normal</option>
+            </select>
+            <small class="error" data-error="healthyCheck"></small>
+          </label>
+          <label class="field">
+            <span>Kondisi Panel &amp; Indikator UPS</span>
+            <select name="panelCheck" disabled>
+              <option value="Normal" selected>Normal</option>
+              <option value="Tidak Normal">Tidak Normal</option>
+            </select>
+            <small class="error" data-error="panelCheck"></small>
+          </label>
+          <label class="field">
+            <span>Kondisi Fan UPS</span>
+            <select name="fanCheck" disabled>
+              <option value="Normal" selected>Normal</option>
+              <option value="Tidak Normal">Tidak Normal</option>
+            </select>
+            <small class="error" data-error="fanCheck"></small>
+          </label>
+        </div>
+        <div class="actions">
+          <button id="editCheck" class="button" type="button">Edit Pengecekan</button>
+          <button id="saveCheck" class="button primary" type="button">Simpan Pengecekan</button>
+        </div>
+        <p class="note">Simpan Pengecekan menyimpan seluruh profil. Page 3 tetap manual: unggah bukti dan Submit dilakukan sendiri.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="../utils/logger.js"></script>
+  <script src="../utils/storage.js"></script>
+  <script src="../utils/validators.js"></script>
+  <script src="profile.js"></script>
+</body>
+</html>
