@@ -6,10 +6,10 @@
   var V = NS.Validators;
 
   var FIELD_KEYWORDS = {
-    area: ['area', 'area cabang', 'wilayah cabang', 'wilayah'],
-    branchName: ['nama cabang', 'nama toko', 'branch name'],
-    branchCode: ['kode cabang', 'kode toko', 'branch code'],
-    tier: ['cabang tier', 'tingkatan cabang', 'tier']
+    area: ['area', 'area cabang', 'wilayah cabang', 'wilayah', V.SR_LABELS.area],
+    branchName: ['nama cabang', 'nama toko', 'branch name', V.SR_LABELS.branchName],
+    branchCode: ['kode cabang', 'kode toko', 'branch code', V.SR_LABELS.branchCode],
+    tier: ['cabang tier', 'tingkatan cabang', 'tier', V.SR_LABELS.tier]
   };
 
   var FIELDS = ['area', 'branchName', 'branchCode', 'tier'];
@@ -56,25 +56,31 @@
     var verified = false;
     if (control) {
       var current = R.readValue(control);
-      if (V.isFilled(current) && V.normalizeText(current) !== V.normalizeText(value)) {
-        ctx.log('warn', 'Nilai sudah diisi berbeda, tidak ditimpa: ' + labelFor(field));
-        return { field: field, found: true, verified: false, applied: false, conflict: true };
+      if (V.isFilled(current) && V.normalizeText(current) === V.normalizeText(value)) {
+        ctx.log('info', 'Nilai identitas sudah sesuai: ' + labelFor(field));
+        return { field: field, found: true, verified: true, applied: false, already: true };
+      }
+      if (V.isFilled(current)) {
+        ctx.log('info', 'Nilai identitas ditimpa dari template: ' + labelFor(field));
       }
       changed = R.setValue(control, value);
       verified = changed && R.verifyValue(control, value);
     } else {
       var existing = group.options.filter(function (option) { return !!option.checked; });
       var desired = R.findOptionByLabel(group, value);
-      if (existing.length && (!desired || !desired.checked)) {
-        ctx.log('warn', 'Pilihan sudah diisi berbeda, tidak ditimpa: ' + labelFor(field));
-        return { field: field, found: true, verified: false, applied: false, conflict: true };
+      if (existing.length && desired && !desired.checked) {
+        ctx.log('info', 'Pilihan identitas ditimpa dari template: ' + labelFor(field));
       }
       if (desired && desired.checked) {
         ctx.log('info', 'Pilihan identitas sudah sesuai: ' + labelFor(field));
         return { field: field, found: true, verified: true, applied: false, already: true };
       }
       changed = R.selectOption(group, value, ctx.doc);
-      verified = changed;
+      verified = changed && R.verifySelectedOption(group, value).selected;
+      if (!verified && R.selectByText(question, value, ctx.doc)) {
+        ctx.log('info', 'Opsi identitas dipilih dari teks: ' + labelFor(field));
+        verified = true;
+      }
     }
     if (verified) R.flash(question.element, ctx.flashDelay || 0);
     ctx.log(verified ? 'info' : 'error', (verified ? 'Identitas terisi: ' : 'Verifikasi gagal: ') + labelFor(field));

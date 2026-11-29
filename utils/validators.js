@@ -127,7 +127,7 @@
     return typeof value === 'string' && value.trim().length > 0;
   }
 
-  var AREAS = ['DKI 1', 'DKI 2', 'JABAR', 'JATENG', 'JATIM', 'IBT', 'SUMATERA'];
+  var AREAS = ['DKI 1', 'DKI 2', 'JABAR', 'JATENG', 'JATIM+', 'SUMATERA'];
   var TIERS = ['Tier 1', 'Tier 2', 'Tier 3'];
 
   var SR_PROFILE_FIELDS = ['area', 'branchName', 'branchCode', 'tier'];

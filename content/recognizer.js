@@ -355,9 +355,8 @@
     else if (node.setAttribute) node.setAttribute('aria-checked', checked ? 'true' : 'false');
   }
 
-  function selectOption(group, label, doc) {
-    var option = findOptionByLabel(group, label);
-    if (!option) return false;
+  function activateOption(group, option, doc) {
+    if (!group || !option) return false;
     var element = option.element;
     group.options.forEach(function (item) {
       if (item.element && item.element !== element) setChecked(item.element, false);
@@ -379,7 +378,22 @@
         ? !!node.checked
         : node.getAttribute('aria-checked') === 'true';
     });
-    return verifySelectedOption(group, label).selected;
+    return verifySelectedOption(group, option.label).selected;
+  }
+
+  function selectOption(group, label, doc) {
+    return activateOption(group, findOptionByLabel(group, label), doc);
+  }
+
+  function selectOptionByIndex(group, index, doc) {
+    if (!group || !group.options || !Number.isInteger(index)) return false;
+    return activateOption(group, group.options[index], doc);
+  }
+
+  function verifySelectedOptionByIndex(group, index) {
+    if (!group || !group.options || !Number.isInteger(index)) return false;
+    var option = group.options[index];
+    return !!option && !!option.checked;
   }
 
   function selectByText(question, label, doc) {
@@ -470,6 +484,8 @@
     findOptionByLabel: findOptionByLabel,
     verifySelectedOption: verifySelectedOption,
     selectOption: selectOption,
+    selectOptionByIndex: selectOptionByIndex,
+    verifySelectedOptionByIndex: verifySelectedOptionByIndex,
     selectByText: selectByText,
     flash: flash,
     reportQuestion: reportQuestion

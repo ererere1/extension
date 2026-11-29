@@ -390,11 +390,29 @@ choiceGroup('Centang Ya bila tersedia', [
   { label: 'Ya' }, { label: 'Panel kiri saja' }, { label: 'Panel kanan saja' }
 ], 'sr-checkbox-ya', 'checkbox');
 
+const numberedOuter = new Node('div');
+const numberedPrefix = new Node('span');
+numberedPrefix.appendChild(textNode('5. '));
+numberedOuter.appendChild(numberedPrefix);
+const numberedGroup = new Node('div');
+numberedOuter.appendChild(numberedGroup);
+['Ya', 'Tidak', 'Tidak ada UPS'].forEach((label) => {
+  const wrapper = new Node('label');
+  wrapper.appendChild(textNode(label));
+  const input = new Input('radio');
+  input.name = 'sr-numbered';
+  wrapper.appendChild(input);
+  numberedGroup.appendChild(wrapper);
+});
+doc.body.appendChild(numberedOuter);
+
 const srQuestions = NS.QuestionScanner.collect(doc, doc.body);
 const srSimple = srQuestions.filter((q) => q.labelText.indexOf('Apakah UPS berfungsi') === 0)[0];
 const srPanel = srQuestions.filter((q) => q.labelText.indexOf('Apakah panel kiri') === 0)[0];
 const srSpecial = srQuestions.filter((q) => q.labelText.indexOf('Apakah tersedia UPS') === 0)[0];
+const srNumbered = srQuestions.filter((q) => q.labelText.indexOf('5. ') === 0)[0];
 assert(!!srSimple && NS.QuestionScanner.classify(srSimple).kind === 'auto', 'Ya/Tidak question classified as auto');
+assert(!!srNumbered, 'numbered question label includes text outside options container');
 assert(!!srPanel && NS.QuestionScanner.classify(srPanel).kind === 'manual', 'specific conditions classified as manual');
 assert(!!srSpecial && NS.QuestionScanner.classify(srSpecial).kind === 'manual', 'special Tidak Ada UPS option stays manual');
 const srCheckbox = srQuestions.filter((q) => q.labelText.indexOf('Centang Ya bila tersedia') === 0)[0];

@@ -99,7 +99,7 @@ const ctx = {
 };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-['utils/logger.js', 'utils/storage.js', 'utils/validators.js', 'utils/forms.js',
+['utils/logger.js', 'utils/storage.js', 'utils/validators.js', 'utils/sr-template.js', 'utils/forms.js',
   'content/recognizer.js', 'content/navigation.js',
   'content/serverroom/detector.js', 'content/serverroom/question-scanner.js',
   'content/serverroom/profile-filler.js', 'content/serverroom/controller.js'
@@ -166,33 +166,43 @@ function reset() {
 }
 
 let submitClicked = false;
-let manualOption = null;
-let finalManualOption = null;
 let autoOptions = [];
+let templateNoOption = null;
+let panelOption = null;
+let finalPanelOption = null;
+let areaInput = null;
+let tierInputs = null;
 
 function renderIdentity() {
   reset();
-  addQuestion('Area', new Input('text'));
-  addQuestion('Nama Cabang', new Input('text'));
-  addQuestion('Kode Cabang', new Input('text'));
-  addChoice('Cabang Tier', ['Tier 1', 'Tier 2', 'Tier 3'], 'tier');
-  const ready = addChoice('Data identitas sudah benar', ['Ya', 'Tidak'], 'identity-ok', 'checkbox');
-  autoOptions.push(ready.inputs[0]);
+  const area = addQuestion('1. Area *', new Input('text'));
+  areaInput = area.children.filter((child) => child.tagName === 'INPUT')[0];
+  areaInput.value = 'DKI 2';
+  addQuestion('2. Nama Cabang *', new Input('text'));
+  addQuestion('3. Kode Cabang *', new Input('text'));
+  const tier = addChoice('4. Cabang Tier *', ['Tier 1 *', 'Tier 2 *', 'Tier 3 *'], 'tier');
+  tierInputs = tier.inputs;
+  tierInputs[0].checked = true;
   addButton('Next', function () { renderQuestionPage(2); });
 }
 function renderQuestionPage(page) {
   reset();
   addQuestion('Page ' + page + ' of 7', null);
-  const ups = addChoice('Apakah UPS berfungsi normal di halaman ' + page + '?', ['Ya', 'Tidak'], 'ups-normal-' + page, 'checkbox');
+  const number = page === 2 ? 5 : page + 17;
+  const ups = addChoice(number + '. Apakah UPS berfungsi normal di halaman ' + page + '?', ['Ya', 'Tidak'], 'ups-normal-' + page, 'checkbox');
   autoOptions.push(ups.inputs[0]);
   if (page === 2) {
+    ups.inputs[0].checked = true;
+    templateNoOption = ups.inputs[1];
+  }
+  if (page === 2) {
     const panel = addChoice('Apakah panel kiri dan kanan rak server terkunci?', [
-      'Ya, panel kiri dan kanan terkunci.',
-      'Hanya panel kiri yang terkunci.',
-      'Hanya panel kanan yang terkunci.',
-      'Kedua panel tidak terkunci.'
+      'Ya, panel kiri dan kanan terkunci',
+      'Hanya panel kiri yang terkunci',
+      'Hanya panel kanan yang terkunci',
+      'Kedua panel tidak terkunci'
     ], 'panel');
-    manualOption = panel.inputs[0];
+    panelOption = panel.inputs[0];
   }
   addButton('Next', function () {
     if (page < 6) renderQuestionPage(page + 1);
@@ -204,13 +214,13 @@ function renderFinal() {
   addQuestion('Page 7 of 7', null);
   const locked = addChoice('Apakah area ruang server terkunci?', ['Ya', 'Tidak'], 'locked', 'checkbox');
   autoOptions.push(locked.inputs[0]);
-  const finalPanel = addChoice('Pemeriksaan akhir rak server', [
-    'Ya, panel kiri dan kanan terkunci.',
-    'Hanya panel kiri yang terkunci.',
-    'Hanya panel kanan yang terkunci.',
-    'Kedua panel tidak terkunci.'
+  const finalPanel = addChoice('Apakah pintu depan dan belakang rak server terkunci?', [
+    'Ya, pintu depan dan belakang terkunci',
+    'Hanya pintu depan yang terkunci',
+    'Hanya pintu belakang yang terkunci',
+    'Kedua pintu tidak terkunci'
   ], 'final-panel');
-  finalManualOption = finalPanel.inputs[0];
+  finalPanelOption = finalPanel.inputs[0];
   addButton('Submit', function () { submitClicked = true; });
 }
 
@@ -223,17 +233,6 @@ controller.emitState = function (state, detail) {
   originalSend.call(this, state, detail);
 };
 controller.log = function () {};
-const autoResults = [];
-function trackAuto(name) {
-  const original = controller[name];
-  controller[name] = function () {
-    const promise = original.apply(this, arguments);
-    autoResults.push(promise);
-    return promise;
-  };
-}
-trackAuto('resumeAfterManual');
-trackAuto('finishAfterManual');
 
 let failures = 0;
 function assert(condition, name) {
@@ -243,34 +242,44 @@ function assert(condition, name) {
 
 renderIdentity();
 controller.dryRun = false;
+const template = NS.ServerRoomTemplate.create('d350');
+function setTemplateAnswer(questionId, answer) {
+  template.pages.forEach((page) => {
+    page.questions.forEach((question) => {
+      if (question.id === questionId) {
+        question.answer = answer;
+        question.answerIndex = question.options.indexOf(answer);
+      }
+    });
+  });
+}
+setTemplateAnswer('q5', 'Tidak');
+setTemplateAnswer('q12', 'Ya, pintu depan dan belakang terkunci');
+
+setTemplateAnswer('q14', 'Ya');
+setTemplateAnswer('q20', 'Ya');
+setTemplateAnswer('q21', 'Ya');
+setTemplateAnswer('q22', 'Ya');
+setTemplateAnswer('q23', 'Ya');
 controller.start({
   area: 'DKI 1',
   branchName: 'dso-majapahit',
   branchCode: 'd350',
   tier: 'Tier 2'
-}).then((result) => {
+}, template).then((result) => {
   assert(result && result.ok, 'server room start succeeds');
-  assert(result && result.waitingManual === true, 'stops at manual page');
-  assert(result && result.autoResume === true, 'auto resume advertised');
-  assert(events.some((e) => e.indexOf('SR_WAITING_MANUAL') === 0), 'SR_WAITING_MANUAL emitted');
-  assert(autoOptions[0] && autoOptions[0].checked === true, 'page 1 checkbox Ya selected automatically');
-  assert(autoOptions[1] && autoOptions[1].checked === true, 'page 2 checkbox Ya selected automatically');
-  const detection = NS.ServerRoomDetector.detect(doc);
-  assert(detection.kind === 'questions' && detection.total === 7, 'question page 2 of 7 detected');
-  manualOption.checked = true;
-  return new Promise((resolve) => setTimeout(resolve, 900)).then(() => autoResults[0]);
-}).then((result) => {
-  assert(!!result, 'auto resume triggered without manual continue');
-  assert(result && result.ok, 'auto resume succeeds');
-  assert(result && result.waitingManual === true && result.final === true, 'final page reached and waiting manual');
-  assert(autoOptions.length === 7, 'checkbox Ya recognized on all 7 pages');
-  assert(autoOptions.every((option) => option && option.checked === true), 'checkbox Ya selected on all 7 pages');
-  assert(!!finalManualOption, 'final manual question present');
-  finalManualOption.checked = true;
-  return new Promise((resolve) => setTimeout(resolve, 900)).then(() => autoResults[1]);
-}).then((result) => {
-  assert(!!result, 'final auto finish triggered without continue');
-  assert(result && result.final === true, 'final result reported');
+  assert(controller.profile.area === 'DKI 1' && controller.profile.tier === 'Tier 2', 'page 1 profile applied from template');
+  assert(areaInput.value === 'DKI 1', 'existing area value overwritten from template');
+  assert(tierInputs[1].checked === true && tierInputs[0].checked === false, 'existing tier choice overwritten from template');
+  assert(result && result.final === true, 'automation reaches final page without manual stop');
+  assert(result && result.waitingManual !== true, 'no manual wait when template answers are complete');
+  assert(autoOptions[0] && autoOptions[0].checked === false, 'page 2 Ya not selected when template says Tidak');
+  assert(templateNoOption && templateNoOption.checked === true, 'wrong pre-filled answer overwritten one by one');
+  assert(templateNoOption && templateNoOption.checked === true, 'template answer Tidak selected on page 2');
+  assert(panelOption && panelOption.checked === true, 'panel answer filled from default template');
+  assert(finalPanelOption && finalPanelOption.checked === true, 'final panel answer matched by label from template');
+  assert(autoOptions.length === 6, 'template answers recognized on all auto pages');
+  assert(autoOptions.every((option, index) => index === 0 || (option && option.checked === true)), 'template answers selected on every auto page');
   assert(controller.finished === true, 'final state reached automatically');
   assert(events.some((e) => e.indexOf('SR_FINAL_MANUAL') === 0), 'SR_FINAL_MANUAL emitted');
   assert(submitClicked === false, 'submit never clicked');

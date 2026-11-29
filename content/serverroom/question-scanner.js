@@ -26,6 +26,18 @@
       .trim();
   }
 
+  function questionLabel(element, origin, fallback) {
+    var current = element;
+    for (var depth = 0; depth < 10 && current && current !== origin; depth += 1) {
+      var text = R.textOf(current);
+      if (/^\s*\d+\s*[\.\)]/.test(text) && text.length > fallback.length) {
+        return text.slice(0, 500);
+      }
+      current = current.parentElement;
+    }
+    return fallback;
+  }
+
   function collect(doc, scope) {
     var target = doc || (typeof document !== 'undefined' ? document : null);
     if (!target || !target.body || !target.createTreeWalker) return [];
@@ -58,7 +70,7 @@
           seen.push(element);
           candidates.push({
             element: element,
-            labelText: ownText.slice(0, 500),
+            labelText: questionLabel(element, origin, ownText).slice(0, 500),
             controls: meaningful,
             depth: depth
           });

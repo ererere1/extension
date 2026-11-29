@@ -24,6 +24,7 @@
   };
 
   var HOST_PATTERN = 'https://forms.cloud.microsoft/*';
+  var CONTENT_VERSION = 'template-final-v8';
 
   function list() {
     return [TARGETS.ups, TARGETS.serverroom];
@@ -91,6 +92,7 @@
 
   NS.Forms = {
     HOST_PATTERN: HOST_PATTERN,
+    CONTENT_VERSION: CONTENT_VERSION,
     TARGETS: TARGETS,
     list: list,
     get: get,

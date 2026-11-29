@@ -35,7 +35,7 @@
       return Promise.resolve({ ok: false, reason: 'Perintah ditujukan untuk formulir lain.' });
     }
     var command = message.command;
-    if (command === 'START') return controller.start(data.profile);
+    if (command === 'START') return controller.start(data.profile, data.template);
     if (command === 'SCAN') return Promise.resolve(controller.scan());
     if (command === 'CONTINUE') {
       return isServerRoom ? controller.continueAutomation() : controller.continueToPage3();
@@ -68,7 +68,8 @@
           form: formKey,
           page: isServerRoom ? controller.current.page : NS.Detector.detectPage(controller.doc).page,
           kind: isServerRoom ? controller.current.kind : '',
-          host: NS.Detector.isFormsHost(controller.doc)
+          host: NS.Detector.isFormsHost(controller.doc),
+          version: NS.Forms.CONTENT_VERSION
         });
         return false;
       }

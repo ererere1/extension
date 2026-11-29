@@ -1,4 +1,4 @@
-importScripts('../utils/logger.js', '../utils/storage.js', '../utils/validators.js', '../utils/forms.js');
+importScripts('../utils/logger.js', '../utils/storage.js', '../utils/validators.js', '../utils/sr-template.js', '../utils/forms.js');
 
 (function (root) {
   'use strict';
@@ -128,6 +128,17 @@ importScripts('../utils/logger.js', '../utils/storage.js', '../utils/validators.
     return form === 'serverroom' ? Storage.getServerRoomProfile() : Storage.getProfile();
   }
 
+  function getActiveServerRoomTemplate() {
+    return Promise.all([
+      Storage.getServerRoomTemplates(),
+      Storage.getServerRoomActiveTemplate()
+    ]).then(function (values) {
+      var templates = NS.ServerRoomTemplate.normalizeTemplates(values[0]);
+      var code = NS.ServerRoomTemplate.normalizeBranchCode(values[1]);
+      return templates.filter(function (item) { return item.branchCode === code; })[0] || templates[0] || null;
+    });
+  }
+
   function getSettings(form) {
     return form === 'serverroom' ? Storage.getServerRoomSettings() : Storage.getSettings();
   }
@@ -149,7 +160,9 @@ importScripts('../utils/logger.js', '../utils/storage.js', '../utils/validators.
     var resultKey = form === 'serverroom' ? 'srLastResult' : 'upsLastResult';
     return Promise.all([
       getState(form),
-      getProfile(form),
+      form === 'serverroom'
+        ? getActiveServerRoomTemplate().then(function (template) { return template ? template.profile : null; })
+        : getProfile(form),
       getSettings(form),
       Storage.getLogs(),
       Storage.get(reportKey),
@@ -191,6 +204,9 @@ importScripts('../utils/logger.js', '../utils/storage.js', '../utils/validators.
       return sendToTab(tab.id, 'UPS_PING', { form: form }).then(function (response) {
         if (!response || !response.ok) throw new Error('Content script belum siap. Segarkan tab formulir.');
         if (response.host === false) throw new Error('Host halaman bukan forms.cloud.microsoft.');
+        if (response.version !== Forms.CONTENT_VERSION) {
+          throw new Error('Content script lama. Segarkan tab formulir (Ctrl+Shift+R) setelah reload extension.');
+        }
         if (response.form && response.form !== form) {
           throw new Error('Tab yang terbuka bukan ' + Forms.nameFor(form) + '.');
         }
@@ -200,11 +216,24 @@ importScripts('../utils/logger.js', '../utils/storage.js', '../utils/validators.
         return tab;
       });
     }).then(function (tab) {
-      return getProfile(form).then(function (profile) {
-        var validation = validate(form, profile);
-        if (!validation.valid) throw new Error('Profil ' + Forms.nameFor(form) + ' belum lengkap.');
-        return setState(form, meta.profile, 'Profil dimuat').then(function () {
-          return command(tab.id, 'START', form, { profile: validation.value });
+      if (form !== 'serverroom') {
+        return getProfile(form).then(function (profile) {
+          var validation = validate(form, profile);
+          if (!validation.valid) throw new Error('Profil ' + Forms.nameFor(form) + ' belum lengkap.');
+          return setState(form, meta.profile, 'Profil dimuat').then(function () {
+            return command(tab.id, 'START', form, { profile: validation.value });
+          });
+        });
+      }
+      return getActiveServerRoomTemplate().then(function (template) {
+        if (!template) throw new Error('Template Server Room belum dibuat.');
+        var validation = validate(form, template.profile);
+        if (!validation.valid) throw new Error('Profil pada template belum lengkap.');
+        return setState(form, meta.profile, 'Template ' + template.branchCode + ' dimuat').then(function () {
+          return command(tab.id, 'START', form, {
+            profile: validation.value,
+            template: template
+          });
         });
       });
     }).then(function (result) {

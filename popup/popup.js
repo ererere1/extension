@@ -107,7 +107,7 @@
       : 'Branch Profile';
     fields.progress.hidden = selectedForm === 'serverroom';
     fields.hint.textContent = selectedForm === 'serverroom'
-      ? 'Identitas dan pilihan Ya/Tidak sederhana diisi otomatis. Pertanyaan kompleks menunggu input Anda, lalu automation lanjut sendiri. Submit tidak pernah ditekan.'
+      ? 'Profil dan jawaban diisi dari template aktif. Automation berlanjut ke halaman berikutnya; Submit tetap dilakukan manual.'
       : 'Matikan Dry-Run agar field benar-benar diketik. Page 1 & 2 otomatis; upload & Submit tetap manual.';
     fields.recognizedLabel.textContent = selectedForm === 'serverroom' ? 'Otomatis' : 'Dikenali';
     fields.unrecognizedLabel.textContent = selectedForm === 'serverroom' ? 'Manual' : 'Belum dikenali';
@@ -117,7 +117,7 @@
     var isServerRoom = selectedForm === 'serverroom';
     var finalState = isServerRoom ? 'SR_FINAL_MANUAL' : 'PAGE_3_MANUAL';
     var waitingState = 'SR_WAITING_MANUAL';
-    var show = state.state === finalState || state.state === waitingState;
+    var show = state.state === finalState || (state.state === waitingState && !isServerRoom);
     fields.manualNotice.hidden = !show;
     if (!show) return;
     fields.manualTitle.textContent = state.state === finalState
@@ -132,7 +132,7 @@
         : 'Beberapa pertanyaan perlu diperiksa dan dipilih sendiri. Setelah selesai, klik Lanjutkan.');
     fields.manualList.innerHTML = '';
     var entries = isServerRoom
-      ? ['Pertanyaan kompleks tidak diotomatisasi', 'Kirim dilakukan manual']
+      ? ['Submit dilakukan manual']
       : ['Page 3 of 3', 'Automation Stopped', 'Waiting for Manual Upload', 'Manual Review Required'];
     entries.forEach(function (entry) {
       var item = document.createElement('li');

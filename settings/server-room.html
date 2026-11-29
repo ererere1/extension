@@ -11,72 +11,54 @@
     <div class="brand-mark">SR</div>
     <div>
       <h1>Server Room 2026</h1>
-      <p>Identitas cabang · disimpan lokal di Chrome</p>
+      <p>Template cabang · disimpan lokal di Chrome</p>
     </div>
   </header>
 
   <main>
-    <section class="card">
+    <section class="card" id="templateCard">
       <div class="section-head">
         <div>
-          <h2>Profil Server Room</h2>
-          <p>Data ini dipakai pada halaman identitas. Pilihan Ya sederhana otomatis; pertanyaan kompleks dan Submit tetap manual.</p>
+          <h2>Template Kode Cabang</h2>
+          <p>Isi profil di Page 1, lalu pilih jawaban Ya / Tidak atau opsi lain untuk tiap pertanyaan di Page 2–6. Satu template untuk satu kode cabang.</p>
         </div>
-        <span id="profileStatus" class="status status-empty">Belum disimpan</span>
+        <span id="templateStatus" class="status status-empty">Belum ada template</span>
       </div>
 
-      <form id="profileForm" novalidate>
-        <div class="grid">
-          <label class="field">
-            <span>Area <b>*</b></span>
-            <select name="area" disabled>
-              <option value="">Pilih Area</option>
-              <option value="DKI 1">DKI 1</option>
-              <option value="DKI 2">DKI 2</option>
-              <option value="JABAR">JABAR</option>
-              <option value="JATENG">JATENG</option>
-              <option value="JATIM">JATIM</option>
-              <option value="IBT">IBT</option>
-              <option value="SUMATERA">SUMATERA</option>
-            </select>
-            <small class="error" data-error="area"></small>
-          </label>
-          <label class="field">
-            <span>Nama Cabang <b>*</b></span>
-            <input name="branchName" type="text" maxlength="200" placeholder="Contoh: dso-majapahit" autocomplete="off" disabled>
-            <small class="error" data-error="branchName"></small>
-          </label>
-          <label class="field">
-            <span>Kode Cabang <b>*</b></span>
-            <input name="branchCode" type="text" maxlength="200" placeholder="Contoh: d350" autocomplete="off" disabled>
-            <small class="error" data-error="branchCode"></small>
-          </label>
-          <label class="field">
-            <span>Cabang Tier <b>*</b></span>
-            <select name="tier" disabled>
-              <option value="">Pilih Tier</option>
-              <option value="Tier 1">Tier 1</option>
-              <option value="Tier 2">Tier 2</option>
-              <option value="Tier 3">Tier 3</option>
-            </select>
-            <small class="error" data-error="tier"></small>
-          </label>
-        </div>
+      <div class="grid template-toolbar">
+        <label class="field">
+          <span>Template tersimpan</span>
+          <select id="templateSelect"></select>
+        </label>
+        <label class="field">
+          <span>Kode Cabang <b>*</b></span>
+          <input id="templateBranchCode" type="text" maxlength="200" placeholder="Contoh: d350" autocomplete="off">
+          <small class="error" data-error="templateBranchCode"></small>
+        </label>
+        <label class="field">
+          <span>Tambah template baru</span>
+          <input id="newTemplateCode" type="text" maxlength="200" placeholder="Kode cabang" autocomplete="off">
+          <small class="error" data-error="newTemplateCode"></small>
+        </label>
+      </div>
 
-        <div class="actions">
-          <button id="save" class="button primary" type="submit">Simpan Profil</button>
-          <button id="edit" class="button" type="button">Edit</button>
-          <button id="load" class="button" type="button">Muat Ulang</button>
-          <a class="button" href="profile.html">Profil UPS</a>
-        </div>
-        <p class="note">Nilai contoh hanya placeholder. Jangan isi dengan data contoh saat penggunaan aktual. Tidak ada data yang dikirim ke server eksternal.</p>
-      </form>
+      <div class="actions">
+        <button id="addTemplate" class="button" type="button">Tambah Template</button>
+        <button id="renameTemplate" class="button" type="button">Simpan Kode</button>
+        <button id="saveTemplate" class="button primary" type="button">Simpan Template</button>
+        <button id="deleteTemplate" class="button" type="button">Hapus Template</button>
+        <a class="button" href="profile.html">Profil UPS</a>
+      </div>
+
+      <div id="templatePages" class="template-pages"></div>
+      <p class="note">Template hanya disimpan lokal di Chrome. Halaman terakhir dengan tombol Kirim tetap diisi dan dikirim manual.</p>
     </section>
   </main>
 
   <script src="../utils/logger.js"></script>
   <script src="../utils/storage.js"></script>
   <script src="../utils/validators.js"></script>
+  <script src="../utils/sr-template.js"></script>
   <script src="../utils/forms.js"></script>
   <script src="server-room.js"></script>
 </body>

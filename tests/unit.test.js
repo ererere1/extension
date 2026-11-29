@@ -91,6 +91,12 @@ const srValidation = NS.Validators.validateServerRoomProfile({
 });
 assert(srValidation.valid, 'server room profile validation valid');
 assert(srValidation.value.area === 'DKI 1' && srValidation.value.tier === 'Tier 2', 'area and tier canonicalized');
+assert(NS.Validators.validateServerRoomProfile({
+  area: 'JATIM', branchName: 'x', branchCode: 'y', tier: 'Tier 1'
+}).value.area === 'JATIM+', 'JATIM+ option canonicalized');
+assert(!NS.Validators.validateServerRoomProfile({
+  area: 'IBT', branchName: 'x', branchCode: 'y', tier: 'Tier 1'
+}).valid, 'IBT removed from area options');
 assert(!NS.Validators.validateServerRoomProfile({ area: 'Unknown', branchName: 'x', branchCode: 'y', tier: 'Tier 1' }).valid, 'invalid area rejected');
 assert(!NS.Validators.validateServerRoomProfile({ area: 'JABAR' }).valid, 'server room profile rejects empty fields');
 
@@ -107,7 +113,7 @@ const workerContext = {
     storage: { local: { get(k, cb) { cb({}); }, set(v, cb) { cb && cb(); } } }
   },
   importScripts() {
-    ['utils/logger.js', 'utils/storage.js', 'utils/validators.js', 'utils/forms.js'].forEach((file) => {
+    ['utils/logger.js', 'utils/storage.js', 'utils/validators.js', 'utils/sr-template.js', 'utils/forms.js'].forEach((file) => {
       vm.runInContext(fs.readFileSync(path + file, 'utf8'), workerContext, { filename: file });
     });
   }
@@ -118,6 +124,7 @@ vm.runInContext(fs.readFileSync(path + 'background/service-worker.js', 'utf8'), 
 assert(!!workerContext.UPSAutomation.Storage, 'service worker loads storage util');
 assert(!!workerContext.UPSAutomation.Logger, 'service worker loads logger util');
 assert(!!workerContext.UPSAutomation.Validators, 'service worker loads validators util');
+assert(!!workerContext.UPSAutomation.ServerRoomTemplate, 'service worker loads server room template util');
 assert(!!workerContext.UPSAutomation.Forms, 'service worker loads forms registry');
 
 console.log(failures === 0 ? 'ALL TESTS PASSED' : failures + ' TESTS FAILED');

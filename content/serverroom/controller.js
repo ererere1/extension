@@ -12,6 +12,18 @@
   var MAX_PAGES = 25;
   var FINAL_MESSAGE = 'Automation selesai. Semua halaman telah diproses. Silakan periksa kembali jawaban sebelum menekan tombol Kirim secara manual.';
 
+  function questionTemplateId(labelText) {
+    var match = String(labelText || '').match(/^\s*(\d+)[\.\)]/);
+    return match ? 'q' + match[1] : '';
+  }
+
+  function cleanQuestionText(labelText) {
+    return V.normalizeText(String(labelText || '')
+      .replace(/^\s*\d+\s*[\.\)]\s*/, '')
+      .replace(/\b(pertanyaan ini wajib|this question is required|wajib diisi|required)\b/gi, '')
+      .replace(/\*/g, ''));
+  }
+
   function send(type, payload) {
     if (!root.chrome || !chrome.runtime || !chrome.runtime.sendMessage) return;
     try {
@@ -30,6 +42,8 @@
     this.navLocked = false;
     this.dryRun = true;
     this.profile = null;
+    this.template = null;
+    this.templateAnswers = { ids: {}, labels: {} };
     this.current = { page: 0, total: 0, kind: 'unknown' };
     this.ctx = null;
     this.observer = null;
@@ -356,14 +370,92 @@
     });
   };
 
+  ServerRoomController.prototype.buildTemplateAnswers = function () {
+    var map = { ids: {}, labels: {}, indices: {}, labelIndices: {} };
+    if (this.template && this.template.pages) {
+      this.template.pages.forEach(function (page) {
+        (page.questions || []).forEach(function (question) {
+          var answer = question.answer || '';
+          var index = Number(question.answerIndex);
+          if (!Number.isInteger(index)) index = (question.options || []).indexOf(answer);
+          if (question.id) {
+            map.ids[question.id] = answer;
+            map.indices[question.id] = index;
+          }
+          if (question.label) {
+            var key = cleanQuestionText(question.label);
+            map.labels[key] = answer;
+            map.labelIndices[key] = index;
+          }
+        });
+      });
+    }
+    this.templateAnswers = map;
+  };
+
+  ServerRoomController.prototype.templateAnswer = function (question) {
+    var map = this.templateAnswers;
+    var id = questionTemplateId(question.labelText);
+    if (id && Object.prototype.hasOwnProperty.call(map.ids, id)) return map.ids[id];
+    var label = cleanQuestionText(question.labelText);
+    if (!label) return '';
+    if (Object.prototype.hasOwnProperty.call(map.labels, label)) return map.labels[label];
+    var keys = Object.keys(map.labels);
+    for (var index = 0; index < keys.length; index += 1) {
+      if (map.labels[keys[index]] && (keys[index].indexOf(label) !== -1 || label.indexOf(keys[index]) !== -1)) {
+        return map.labels[keys[index]];
+      }
+    }
+    return '';
+  };
+
+  ServerRoomController.prototype.templateAnswerIndex = function (question) {
+    var map = this.templateAnswers;
+    var id = questionTemplateId(question.labelText);
+    if (id && Object.prototype.hasOwnProperty.call(map.indices, id)) return map.indices[id];
+    var label = cleanQuestionText(question.labelText);
+    if (!label) return -1;
+    if (Object.prototype.hasOwnProperty.call(map.labelIndices, label)) return map.labelIndices[label];
+    var keys = Object.keys(map.labelIndices);
+    for (var index = 0; index < keys.length; index += 1) {
+      if (map.labels[keys[index]] && (keys[index].indexOf(label) !== -1 || label.indexOf(keys[index]) !== -1)) {
+        return map.labelIndices[keys[index]];
+      }
+    }
+    return -1;
+  };
+
   ServerRoomController.prototype.autoFillQuestions = function () {
     var self = this;
     var questions = Q.collect(this.doc, this.doc.body);
     var manual = [];
     questions.forEach(function (question) {
       var finding = Q.classify(question);
-      if (finding.kind === 'auto') {
-        if (finding.answered) return;
+      var templateAnswer = self.templateAnswer(question);
+      var templateIndex = self.templateAnswerIndex(question);
+      if (templateAnswer && finding.group && finding.originalGroup) {
+        var alreadyCorrect = R.verifySelectedOption(finding.originalGroup, templateAnswer).selected;
+        if (finding.answered && alreadyCorrect) {
+          self.log('info', 'Sesuai template: ' + question.labelText + ' → ' + templateAnswer);
+          self.autoCount += 1;
+          return;
+        }
+        var templateSelected = R.selectOption(finding.originalGroup, templateAnswer, self.doc);
+        var selectedCorrectly = templateSelected && R.verifySelectedOption(finding.originalGroup, templateAnswer).selected;
+        if (!templateSelected && templateIndex >= 0) {
+          templateSelected = R.selectOptionByIndex(finding.originalGroup, templateIndex, self.doc);
+          selectedCorrectly = templateSelected && R.verifySelectedOptionByIndex(finding.originalGroup, templateIndex);
+        }
+        if (selectedCorrectly) {
+          self.log('info', (finding.answered ? 'Ditimpa sesuai template: ' : 'Diisi sesuai template: ') +
+            question.labelText + ' → ' + templateAnswer);
+          self.autoCount += 1;
+          return;
+        }
+        self.log('warn', 'Jawaban template gagal dipilih: ' + question.labelText + ' → ' + templateAnswer);
+      }
+      if (finding.answered) return;
+      if (finding.kind === 'auto' && !this.template) {
         var selected = R.selectOption(finding.group, finding.answer, self.doc);
         if (selected) self.autoCount += 1;
         else self.log('warn', 'Jawaban Ya gagal dipilih: ' + question.labelText);
@@ -423,6 +515,11 @@
 
     var isFinal = detected.kind === 'final';
     if (!isFinal) this.manualFinish = false;
+    if (this.template && manualPending) {
+      this.log('warn', manualPending + ' pertanyaan tanpa jawaban template. Tetap melanjutkan halaman.');
+      manualPending = 0;
+      this.manualPending = 0;
+    }
     if (manualPending) {
       this.waitingManual = true;
       this.busy = false;
@@ -463,17 +560,19 @@
   };
 
   ServerRoomController.prototype.validateManual = function () {
+    var self = this;
     var questions = Q.collect(this.doc, this.doc.body);
     var missing = [];
     questions.forEach(function (question) {
       var finding = Q.classify(question);
       if (finding.kind !== 'manual') return;
+      if (self.templateAnswer(question)) return;
       if (!Q.isAnswered(question)) missing.push(question.labelText);
     });
     return missing;
   };
 
-  ServerRoomController.prototype.start = function (profile) {
+  ServerRoomController.prototype.start = function (profile, template) {
     var self = this;
     if (this.busy) return Promise.resolve({ ok: false, reason: 'Automation sudah berjalan.' });
     if (this.finished) return Promise.resolve({ ok: false, reason: 'Automation selesai. Submit tetap manual.' });
@@ -482,8 +581,28 @@
       this.emitState('SR_ERROR', 'Profil Server Room belum lengkap.');
       return Promise.resolve({ ok: false, reason: 'Profil Server Room belum lengkap.', errors: validation.errors });
     }
+    this.template = template && NS.ServerRoomTemplate
+      ? NS.ServerRoomTemplate.normalize(template)
+      : (template || null);
+    this.buildTemplateAnswers();
+    var effectiveProfile = Object.assign({}, validation.value);
+    if (this.template && this.template.profile) {
+      Object.keys(this.template.profile).forEach(function (field) {
+        if (self.template.profile[field]) effectiveProfile[field] = self.template.profile[field];
+      });
+      var templateValidation = V.validateServerRoomProfile(effectiveProfile);
+      if (!templateValidation.valid) {
+        this.emitState('SR_ERROR', 'Profil pada template belum lengkap.');
+        return Promise.resolve({
+          ok: false,
+          reason: 'Profil pada template belum lengkap.',
+          errors: templateValidation.errors
+        });
+      }
+      effectiveProfile = templateValidation.value;
+    }
     this.clearManualWatch();
-    this.profile = validation.value;
+    this.profile = effectiveProfile;
     this.stopped = false;
     this.paused = false;
     this.busy = true;
@@ -494,9 +613,10 @@
     this.manualGuard = 0;
     this.manualFinish = false;
     this.current = D.detect(this.doc);
-    this.log('info', this.dryRun
-      ? 'DRY-RUN aktif: field hanya dikenali.'
-      : 'Mode isi aktif: identitas dan Ya sederhana akan ditulis.');
+    this.log('info', (this.template ? 'Template ' + this.template.branchCode + ' dipakai. ' : '') +
+      (this.dryRun
+        ? 'DRY-RUN aktif: field hanya dikenali.'
+        : 'Mode isi aktif: identitas dan jawaban template akan ditulis.'));
     var ctx = this.syncContext();
     ctx.used = [];
     return this.processCurrent(ctx, 0).then(function (result) {

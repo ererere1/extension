@@ -11,6 +11,8 @@
     SR_PROFILE: 'srProfile',
     SR_STATE: 'srState',
     SR_SETTINGS: 'srSettings',
+    SR_TEMPLATES: 'srTemplates',
+    SR_ACTIVE_TEMPLATE: 'srActiveTemplate',
     SELECTED_FORM: 'formsSelected'
   };
 
@@ -143,6 +145,22 @@
     },
     saveServerRoomSettings: function (settings) {
       return set({ srSettings: settings });
+    },
+    getServerRoomTemplates: function () {
+      return get(KEYS.SR_TEMPLATES).then(function (items) {
+        return items[KEYS.SR_TEMPLATES] || null;
+      });
+    },
+    saveServerRoomTemplates: function (templates) {
+      return set({ srTemplates: templates });
+    },
+    getServerRoomActiveTemplate: function () {
+      return get(KEYS.SR_ACTIVE_TEMPLATE).then(function (items) {
+        return items[KEYS.SR_ACTIVE_TEMPLATE] || '';
+      });
+    },
+    saveServerRoomActiveTemplate: function (code) {
+      return set({ srActiveTemplate: String(code || '') });
     },
     getSelectedForm: function () {
       return get(KEYS.SELECTED_FORM).then(function (items) {

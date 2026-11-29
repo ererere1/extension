@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Forms Automation (UPS + Server Room)",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Local-only assistant for two Microsoft Forms: UPS checks and Server Room 2026. URL-based routing keeps each form isolated. Upload, manual checks and submit stay manual.",
   "permissions": [
     "storage",
@@ -30,6 +30,7 @@
         "utils/logger.js",
         "utils/storage.js",
         "utils/validators.js",
+        "utils/sr-template.js",
         "utils/forms.js",
         "content/detector.js",
         "content/recognizer.js",
